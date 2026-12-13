@@ -1,0 +1,571 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#080d19">
+<title>NEXORA-AI V2</title>
+
+<style>
+*{box-sizing:border-box}
+body{
+ margin:0;background:#080d19;color:#fff;
+ font-family:Arial,sans-serif;min-height:100vh;
+}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+.app{max-width:1000px;margin:auto;min-height:100vh;
+ background:#0e1729;border-left:1px solid #263750;
+ border-right:1px solid #263750}
+header{
+ padding:18px;display:flex;align-items:center;
+ justify-content:space-between;background:#111e34;
+ border-bottom:1px solid #263750;position:sticky;top:0;z-index:5
+}
+.logo{font-size:23px;font-weight:bold;color:#52d9ff}
+.status{font-size:11px;color:#60e6a7;margin-top:5px}
+.tabs{display:flex;gap:7px;padding:12px;overflow-x:auto}
+.tab{
+ padding:12px 15px;border:1px solid #30435f;
+ background:#172640;color:white;border-radius:10px;
+ white-space:nowrap
+}
+.tab.active{background:#087db7;border-color:#42cafa}
+.page{display:none;padding:15px}
+.page.active{display:block}
+h2{color:#59d8ff;font-size:21px}
+p{color:#a9bad2;line-height:1.5}
+.panel{
+ background:#142239;border:1px solid #2b405f;
+ padding:16px;border-radius:14px;margin-bottom:14px
+}
+label{display:block;color:#bdcce0;font-size:13px;margin:12px 0 7px}
+textarea,input,select{
+ width:100%;padding:13px;background:#091426;
+ color:white;border:1px solid #354b6b;
+ border-radius:10px;outline:none
+}
+textarea{min-height:105px;resize:vertical}
+input:focus,textarea:focus,select:focus{border-color:#4ed4ff}
+.primary{
+ background:#0789c5;color:white;border:0;
+ padding:13px 17px;border-radius:10px;font-weight:bold
+}
+.secondary{
+ background:#263955;color:white;border:1px solid #405675;
+ padding:11px 14px;border-radius:9px
+}
+button:disabled{opacity:.5;cursor:not-allowed}
+.full{width:100%;margin-top:12px}
+.chat{
+ height:48vh;min-height:250px;overflow-y:auto;
+ display:flex;flex-direction:column;gap:12px;
+ padding:10px;background:#0a1425;border-radius:12px
+}
+.msg{padding:12px 14px;border-radius:13px;
+ max-width:88%;line-height:1.55;white-space:pre-wrap;
+ overflow-wrap:anywhere}
+.user{align-self:flex-end;background:#126ba6}
+.bot{align-self:flex-start;background:#1b2c46;border:1px solid #344a67}
+.chatrow{display:flex;gap:8px;margin-top:10px}
+.chatrow input{min-width:0;flex:1}
+.preview{
+ width:100%;max-height:420px;object-fit:contain;
+ background:#080d19;border-radius:12px;margin-top:14px
+}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.actions a{color:#5cdbff;text-decoration:none}
+.small{font-size:12px;color:#8296b1}
+#videoCanvas{
+ width:100%;background:#050a13;border-radius:12px;
+ display:block;margin-top:12px
+}
+footer{text-align:center;padding:20px;color:#71849e;font-size:11px}
+</style>
+</head>
+
+<body>
+<div class="app">
+
+<header>
+ <div>
+  <div class="logo">✦ NEXORA-AI</div>
+  <div class="status">● V2 FREE EDITION</div>
+ </div>
+ <button class="secondary" onclick="clearAll()">Reset</button>
+</header>
+
+<nav class="tabs">
+ <button class="tab active" data-page="chat">💬 Chat AI</button>
+ <button class="tab" data-page="image">🎨 Gambar AI</button>
+ <button class="tab" data-page="video">🎬 Video Maker</button>
+</nav>
+
+<!-- CHAT -->
+<section class="page active" id="chat">
+ <div class="panel">
+  <h2>NEXORA-AI Assistant</h2>
+  <p>Asisten digital untuk pertanyaan, ide, matematika, dan bantuan sederhana.</p>
+  <div class="chat" id="chatbox">
+   <div class="msg bot">Halo! Aku NEXORA-AI. Apa yang ingin kamu lakukan hari ini?</div>
+  </div>
+  <div class="chatrow">
+   <input id="chatInput" placeholder="Tulis pertanyaan..." maxlength="2000">
+   <button class="primary" id="sendBtn">➤</button>
+  </div>
+  <div class="actions">
+   <button class="secondary" onclick="ask('Buatkan ide kreatif')">💡 Ide</button>
+   <button class="secondary" onclick="ask('Jelaskan tentang alam semesta')">🌌 Sains</button>
+   <button class="secondary" onclick="ask('Buatkan cerita fantasi')">📖 Cerita</button>
+  </div>
+  <p class="small">Chat demo berjalan secara lokal, belum menggunakan model bahasa AI sungguhan.</p>
+ </div>
+</section>
+
+<!-- IMAGE -->
+<section class="page" id="image">
+ <div class="panel">
+  <h2>🎨 AI Image Generator</h2>
+  <p>Buat gambar dari deskripsi teks menggunakan layanan gambar online.</p>
+
+  <label>Deskripsi gambar</label>
+  <textarea id="imagePrompt" maxlength="1000"
+  placeholder="Contoh: seekor naga emas terbang di atas istana, fantasy art, cinematic lighting"></textarea>
+
+  <label>Gaya gambar</label>
+  <select id="imageStyle">
+   <option value="">Bebas</option>
+   <option value="anime art">Anime</option>
+   <option value="photorealistic, realistic photography">Realistis</option>
+   <option value="3D render, detailed 3D art">3D</option>
+   <option value="cute cartoon illustration">Kartun</option>
+   <option value="digital painting, fantasy art">Fantasy</option>
+   <option value="watercolor illustration">Watercolor</option>
+  </select>
+
+  <label>Rasio gambar</label>
+  <select id="imageRatio">
+   <option value="1024,1024">1:1 Persegi</option>
+   <option value="1024,1536">2:3 Portrait</option>
+   <option value="1536,1024">3:2 Landscape</option>
+   <option value="1024,576">16:9 Landscape</option>
+  </select>
+
+  <button class="primary full" id="generateImage">✨ GENERATE IMAGE</button>
+  <p id="imageStatus" class="small">Siap membuat gambar.</p>
+
+  <img id="imageResult" class="preview" alt="Hasil gambar"
+  hidden>
+
+  <div class="actions">
+   <a id="openImage" target="_blank" rel="noopener" hidden>Buka gambar ↗</a>
+  </div>
+ </div>
+
+ <div class="panel">
+  <h3>Catatan</h3>
+  <p class="small">Generator menggunakan layanan gambar eksternal gratis yang ketersediaan dan batas penggunaannya dapat berubah. Memerlukan koneksi internet.</p>
+ </div>
+</section>
+
+<!-- VIDEO -->
+<section class="page" id="video">
+ <div class="panel">
+  <h2>🎬 AI Video Maker</h2>
+  <p>Ubah gambar menjadi video animasi dengan efek zoom dan gerakan kamera.</p>
+
+  <label>Pilih gambar dari perangkat</label>
+  <input type="file" id="videoFile" accept="image/png,image/jpeg,image/webp">
+
+  <label>Durasi video</label>
+  <select id="duration">
+   <option value="5">5 detik</option>
+   <option value="10">10 detik</option>
+   <option value="15">15 detik</option>
+  </select>
+
+  <label>Efek animasi</label>
+  <select id="effect">
+   <option value="zoom">Cinematic Zoom</option>
+   <option value="pan">Camera Pan</option>
+   <option value="pulse">Slow Pulse</option>
+  </select>
+
+  <button class="primary full" id="makeVideo">🎥 BUAT VIDEO</button>
+  <p id="videoStatus" class="small">Belum ada video.</p>
+
+  <canvas id="videoCanvas" width="720" height="720"></canvas>
+
+  <video id="videoPreview" class="preview"
+  controls playsinline hidden></video>
+
+  <div class="actions">
+   <a id="downloadVideo" hidden>⬇ Download video</a>
+  </div>
+ </div>
+
+ <div class="panel">
+  <h3>Informasi video</h3>
+  <p class="small">
+   Fitur ini membuat animasi dari gambar, bukan menghasilkan gerakan objek baru menggunakan model text-to-video AI. Hasil diekspor sebagai WebM jika browser mendukungnya.
+  </p>
+ </div>
+</section>
+
+<footer>NEXORA-AI V2 • Free Edition • 2026</footer>
+</div>
+
+<script>
+"use strict";
+
+// NAVIGASI
+document.querySelectorAll(".tab").forEach(button=>{
+ button.addEventListener("click",()=>{
+  document.querySelectorAll(".tab").forEach(b=>b.classList.remove("active"));
+  document.querySelectorAll(".page").forEach(p=>p.classList.remove("active"));
+  button.classList.add("active");
+  document.getElementById(button.dataset.page).classList.add("active");
+ });
+});
+
+// CHAT
+const chatbox=document.getElementById("chatbox");
+const chatInput=document.getElementById("chatInput");
+let chatHistory=[];
+
+function addChat(text,type){
+ const div=document.createElement("div");
+ div.className="msg "+type;
+ div.textContent=text;
+ chatbox.appendChild(div);
+ chatbox.scrollTop=chatbox.scrollHeight;
+}
+
+function ask(text){
+ chatInput.value=text;
+ sendChat();
+}
+
+function sendChat(){
+ const text=chatInput.value.trim();
+ if(!text)return;
+ chatInput.value="";
+ addChat(text,"user");
+ chatHistory.push({role:"user",text});
+ const response=answer(text);
+ addChat(response,"bot");
+ chatHistory.push({role:"assistant",text:response});
+}
+
+function answer(text){
+ const q=text.toLowerCase();
+
+ if(/^(hai|halo|hello|hi)$/i.test(q))
+  return "Halo! Ada yang bisa aku bantu?";
+
+ if(q.includes("siapa kamu"))
+  return "Aku NEXORA-AI V2, asisten digital berbasis browser. Aku memiliki fitur chat demo, generator gambar online, dan video maker.";
+
+ if(q.includes("jam")||q.includes("tanggal"))
+  return "Sekarang: "+new Date().toLocaleString("id-ID");
+
+ if(q.includes("terima kasih"))
+  return "Sama-sama! Senang bisa membantu.";
+
+ if(q.includes("cerita"))
+  return "Di sebuah kerajaan bernama Astravia, terdapat kristal kuno yang mampu menyimpan cahaya bintang. Seorang penjelajah muda menemukan kristal itu dan memulai petualangan besar melintasi galaksi.";
+
+ if(q.includes("ide"))
+  return "Berikut ide kreatif:\n1. Membuat game petualangan.\n2. Membuat robot virtual.\n3. Membuat website AI.\n4. Membuat karakter fantasi.\n5. Membuat aplikasi belajar.";
+
+ if(q.includes("ingat"))
+  return chatHistory.slice(-8).map(x=>
+   (x.role==="user"?"Kamu: ":"NEXORA-AI: ")+x.text
+  ).join("\n\n")||"Belum ada riwayat.";
+
+ if(q.includes("html")||q.includes("coding"))
+  return "Aku bisa membantu menjelaskan HTML, CSS, dan JavaScript. Untuk menghasilkan kode, jelaskan aplikasi yang ingin dibuat.";
+
+ if(q.includes("matematika")||q.includes("hitung")){
+  const match=q.match(/-?\d+(?:\.\d+)?\s*[\+\-*\/x×÷]\s*-?\d+(?:\.\d+)?/);
+  if(match){
+   const parts=match[0].match(/-?\d+(?:\.\d+)?|[\+\-*\/x×÷]/g);
+   const a=Number(parts[0]),b=Number(parts[2]);
+   let result;
+   switch(parts[1]){
+    case "+":result=a+b;break;
+    case "-":result=a-b;break;
+    case "*":case "x":case "×":result=a*b;break;
+    case "/":case "÷":result=b!==0?a/b:"Tidak bisa dibagi nol";break;
+   }
+   return "Hasil perhitungan: "+result;
+  }
+  return "Contoh format: hitung 25 x 4.";
+ }
+
+ return "Aku menangkap pertanyaanmu: \""+text+"\".\n\nVersi chat ini masih menggunakan sistem jawaban lokal, sehingga belum bisa memahami semua pertanyaan seperti ChatGPT. Generator gambar dan video tersedia di menu masing-masing.";
+}
+
+document.getElementById("sendBtn").addEventListener("click",sendChat);
+chatInput.addEventListener("keydown",e=>{
+ if(e.key==="Enter")sendChat();
+});
+
+// GENERATOR GAMBAR
+const imagePrompt=document.getElementById("imagePrompt");
+const imageResult=document.getElementById("imageResult");
+const imageStatus=document.getElementById("imageStatus");
+const generateButton=document.getElementById("generateImage");
+let currentImageURL="";
+
+generateButton.addEventListener("click",async()=>{
+ const prompt=imagePrompt.value.trim();
+ if(!prompt){
+  imageStatus.textContent="Masukkan deskripsi gambar dahulu.";
+  return;
+ }
+
+ generateButton.disabled=true;
+ imageStatus.textContent="Sedang meminta gambar dari layanan online...";
+
+ const style=document.getElementById("imageStyle").value;
+ const ratio=document.getElementById("imageRatio").value.split(",");
+ const width=Number(ratio[0]);
+ const height=Number(ratio[1]);
+
+ // Layanan gambar eksternal.
+ const fullPrompt=[prompt,style].filter(Boolean).join(", ");
+ const seed=Math.floor(Math.random()*1000000);
+ const url="https://image.pollinations.ai/prompt/"+
+  encodeURIComponent(fullPrompt)+
+  "?width="+width+
+  "&height="+height+
+  "&seed="+seed+
+  "&nologo=true";
+
+ imageResult.hidden=true;
+ document.getElementById("openImage").hidden=true;
+
+ try{
+  await new Promise((resolve,reject)=>{
+   const timeout=setTimeout(()=>reject(new Error("Waktu tunggu habis.")),120000);
+   imageResult.onload=()=>{
+    clearTimeout(timeout);
+    resolve();
+   };
+   imageResult.onerror=()=>{
+    clearTimeout(timeout);
+    reject(new Error("Gambar gagal dimuat."));
+   };
+   imageResult.src=url;
+  });
+
+  currentImageURL=url;
+  imageResult.hidden=false;
+  const link=document.getElementById("openImage");
+  link.href=url;
+  link.hidden=false;
+  imageStatus.textContent="Gambar berhasil dibuat! Gunakan Buka gambar untuk melihat atau menyimpannya.";
+ }catch(error){
+  imageStatus.textContent="Gagal membuat gambar. Coba lagi atau periksa koneksi internet. "+error.message;
+  imageResult.removeAttribute("src");
+ }finally{
+  generateButton.disabled=false;
+ }
+});
+
+// VIDEO MAKER
+const fileInput=document.getElementById("videoFile");
+const canvas=document.getElementById("videoCanvas");
+const ctx=canvas.getContext("2d");
+const videoStatus=document.getElementById("videoStatus");
+const videoPreview=document.getElementById("videoPreview");
+const makeVideo=document.getElementById("makeVideo");
+let selectedImage=null;
+let videoBlobURL="";
+
+function drawPlaceholder(){
+ ctx.fillStyle="#101d32";
+ ctx.fillRect(0,0,720,720);
+ ctx.fillStyle="#58d9ff";
+ ctx.font="bold 32px Arial";
+ ctx.textAlign="center";
+ ctx.fillText("NEXORA-AI VIDEO MAKER",360,330);
+ ctx.font="20px Arial";
+ ctx.fillStyle="#a8b9d0";
+ ctx.fillText("Pilih gambar untuk memulai",360,380);
+}
+drawPlaceholder();
+
+fileInput.addEventListener("change",()=>{
+ const file=fileInput.files&&fileInput.files[0];
+ if(!file)return;
+
+ if(!file.type.startsWith("image/")){
+  videoStatus.textContent="File harus berupa gambar.";
+  fileInput.value="";
+  return;
+ }
+ if(file.size>15*1024*1024){
+  videoStatus.textContent="Ukuran gambar maksimal 15 MB.";
+  fileInput.value="";
+  return;
+ }
+
+ const localURL=URL.createObjectURL(file);
+ const img=new Image();
+
+ img.onload=()=>{
+  if(selectedImage&&selectedImage.url)URL.revokeObjectURL(selectedImage.url);
+  selectedImage={img,url:localURL};
+  drawImage(img,1,0);
+  videoStatus.textContent="Gambar berhasil dimuat. Siap membuat video.";
+  videoPreview.hidden=true;
+ };
+
+ img.onerror=()=>{
+  URL.revokeObjectURL(localURL);
+  videoStatus.textContent="Gambar tidak dapat dibaca.";
+ };
+ img.src=localURL;
+});
+
+function drawImage(img,scale,offset){
+ const w=canvas.width,h=canvas.height;
+ ctx.fillStyle="#050a13";
+ ctx.fillRect(0,0,w,h);
+
+ const fit=Math.max(w/img.width,h/img.height);
+ const sw=img.width*fit*scale;
+ const sh=img.height*fit*scale;
+ const x=(w-sw)/2+offset;
+ const y=(h-sh)/2;
+
+ ctx.drawImage(img,x,y,sw,sh);
+}
+
+makeVideo.addEventListener("click",async()=>{
+ if(!selectedImage){
+  videoStatus.textContent="Pilih gambar dahulu.";
+  return;
+ }
+
+ if(!canvas.captureStream||!window.MediaRecorder){
+  videoStatus.textContent="Browser ini belum mendukung perekaman video.";
+  return;
+ }
+
+ makeVideo.disabled=true;
+ videoPreview.hidden=true;
+ document.getElementById("downloadVideo").hidden=true;
+ videoStatus.textContent="Sedang membuat animasi...";
+
+ const seconds=Number(document.getElementById("duration").value);
+ const effect=document.getElementById("effect").value;
+ const fps=24;
+ const stream=canvas.captureStream(fps);
+
+ const mimeTypes=[
+  "video/webm;codecs=vp9",
+  "video/webm;codecs=vp8",
+  "video/webm"
+ ];
+ const mimeType=mimeTypes.find(t=>MediaRecorder.isTypeSupported(t));
+
+ if(!mimeType){
+  stream.getTracks().forEach(t=>t.stop());
+  makeVideo.disabled=false;
+  videoStatus.textContent="Format video WebM tidak didukung browser.";
+  return;
+ }
+
+ let recorder;
+ try{
+  recorder=new MediaRecorder(stream,{mimeType});
+ }catch(error){
+  stream.getTracks().forEach(t=>t.stop());
+  makeVideo.disabled=false;
+  videoStatus.textContent="Tidak bisa memulai perekaman.";
+  return;
+ }
+
+ const chunks=[];
+ recorder.ondataavailable=e=>{
+  if(e.data&&e.data.size)chunks.push(e.data);
+ };
+
+ recorder.onerror=()=>{
+  stream.getTracks().forEach(t=>t.stop());
+  makeVideo.disabled=false;
+  videoStatus.textContent="Terjadi kesalahan saat merekam.";
+ };
+
+ recorder.onstop=()=>{
+  stream.getTracks().forEach(t=>t.stop());
+  const blob=new Blob(chunks,{type:"video/webm"});
+
+  if(videoBlobURL)URL.revokeObjectURL(videoBlobURL);
+  videoBlobURL=URL.createObjectURL(blob);
+
+  videoPreview.src=videoBlobURL;
+  videoPreview.hidden=false;
+
+  const link=document.getElementById("downloadVideo");
+  link.href=videoBlobURL;
+  link.download="nexora-ai-video.webm";
+  link.hidden=false;
+
+  videoStatus.textContent="Video berhasil dibuat! Ukuran: "+
+   (blob.size/1024/1024).toFixed(2)+" MB.";
+
+  makeVideo.disabled=false;
+ };
+
+ try{
+  recorder.start();
+  const start=performance.now();
+  const duration=seconds*1000;
+
+  function frame(now){
+   const progress=Math.min((now-start)/duration,1);
+   let scale=1,offset=0;
+
+   if(effect==="zoom"){
+    scale=1+progress*0.22;
+   }else if(effect==="pan"){
+    scale=1.18;
+    offset=(progress-0.5)*100;
+   }else if(effect==="pulse"){
+    scale=1.05+Math.sin(progress*Math.PI*4)*0.045;
+   }
+
+   drawImage(selectedImage.img,scale,offset);
+
+   if(progress<1){
+    requestAnimationFrame(frame);
+   }else{
+    setTimeout(()=>{
+     if(recorder.state==="recording")recorder.stop();
+    },300);
+   }
+  }
+
+  requestAnimationFrame(frame);
+
+ }catch(error){
+  if(recorder.state==="recording")recorder.stop();
+  videoStatus.textContent="Gagal membuat video.";
+  makeVideo.disabled=false;
+ }
+});
+
+// RESET
+function clearAll(){
+ if(!confirm("Hapus riwayat chat dan reset tampilan?"))return;
+ chatHistory=[];
+ chatbox.innerHTML="";
+ addChat("Halo! Percakapan baru dimulai.","bot");
+}
+</script>
+</body>
+</html>
